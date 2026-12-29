@@ -20,4 +20,94 @@ Agent Contracts is a lightweight Python library that solves three critical probl
 ## Installation
 
 ```bash
-pip install agent-contracts
+pip install agent-contracts 
+```
+
+## Quick Start
+
+```python
+from agent_contracts import (
+    MultiAgentScheduler,
+    SubagentSpec,
+    ContractEnforcer,
+    AttributionEngine,
+    DummyBackend
+)
+
+# Initialize
+backend = DummyBackend()
+scheduler = MultiAgentScheduler(model_backend=backend, max_vram_mb=6000)
+enforcer = ContractEnforcer(trace_logger=scheduler.trace_logger)
+
+# Register a subagent
+scheduler.register_subagent(SubagentSpec(
+    name="researcher",
+    system_prompt="You are a research agent.",
+    input_contract="ResearchInput",
+    output_contract="ResearchOutput",
+    max_tokens=512
+))
+
+# Execute with validation
+result = scheduler.execute_subagent(
+    subagent_name="researcher",
+    input_data={"query": "AI safety papers"},
+    trace_id="task-001"
+)
+
+# Validate output against contract
+is_valid, parsed_data, error = enforcer.validate_output(
+    trace_id="task-001",
+    subagent="researcher",
+    step=scheduler.state_engine.current_step,
+    contract_name="ResearchOutput",
+    raw_output=result.output
+)
+
+if not is_valid:
+    print(f"❌ Rejected: {error}")
+    
+    # Get automated debugging report
+    attribution = AttributionEngine()
+    report = attribution.analyze_trace("task-001")
+    print(report.recommended_fix)
+```
+
+## Examples
+
+See the `examples/` directory for complete working examples:
+- `basic_workflow.py`: Demonstrates orchestration and contract validation.
+- `debug_workflow.py`: Shows automated blame attribution in action.
+
+## Architecture
+
+Agent Contracts is built on three pillars:
+
+### Pillar A: Smart Contracts
+- Pydantic V2 schemas for strict input/output validation
+- Instant rejection on contract violations
+- Zero downstream VRAM waste
+
+### Pillar B: Local-First Orchestration
+- Single model instance multiplexed across multiple subagents
+- Real-time VRAM and token monitoring
+- Channel-based shared state management
+- Deterministic prompt construction for KV-cache sharing
+
+### Pillar C: Blame Attribution
+- JSONL structured logging of all execution and validation events
+- Automated trace analysis
+- Deterministic failure reports with actionable fixes
+
+## Requirements
+
+- Python 3.9+
+- Pydantic 2.0+
+
+## License
+
+MIT
+
+## Contributing
+
+Contributions welcome! Please open an issue or PR on GitHub.
