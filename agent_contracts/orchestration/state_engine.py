@@ -102,10 +102,21 @@ class MechanicsEngine:
         
         for name, channel in self.channels.items():
             if channel.drift_detection:
-                # Check if the channel name or value appears in recent text
-                if name.lower() not in recent_lower:
-                    value_str = str(channel.value).lower()
-                    if value_str not in recent_lower:
-                        warnings.append(f"⚠️ DRIFT WARNING: {name} = {channel.value}")
+                # 1. Check if the channel name appears in recent text
+                if name.lower() in recent_lower:
+                    continue
+                
+                # 2. Check if the channel value appears in recent text
+                if isinstance(channel.value, list):
+                    # For lists, check if ANY item is mentioned in the text
+                    if any(str(item).lower() in recent_lower for item in channel.value):
+                        continue
+                else:
+                    # For strings/ints, check direct inclusion
+                    if str(channel.value).lower() in recent_lower:
+                        continue
+                
+                # If neither name nor value is found, trigger warning
+                warnings.append(f"⚠️ DRIFT WARNING: {name} = {channel.value}")
         
         return warnings

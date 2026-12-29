@@ -6,6 +6,13 @@ from dataclasses import dataclass
 from typing import Optional
 
 
+# Realistic KV cache size estimate per token.
+# For small quantized models (1-3B params), KV cache is typically 100-300 bytes/token.
+# For medium models (7-13B), it's 300-600 bytes/token.
+# We use 256 bytes/token as a conservative default for small local models.
+KV_CACHE_BYTES_PER_TOKEN = 256
+
+
 @dataclass
 class ResourceMetrics:
     """Snapshot of resource usage."""
@@ -20,8 +27,9 @@ class ResourceMonitor:
     Ensures the ≤6GB VRAM constraint is never violated.
     """
     
-    def __init__(self, max_vram_mb: int = 6000):
+    def __init__(self, max_vram_mb: int = 6000, kv_bytes_per_token: int = KV_CACHE_BYTES_PER_TOKEN):
         self.max_vram_mb = max_vram_mb
+        self.kv_bytes_per_token = kv_bytes_per_token
         self.current_vram_mb: float = 0.0
         self.total_tokens_used: int = 0
         self.peak_vram_mb: float = 0.0
@@ -29,9 +37,9 @@ class ResourceMonitor:
     def can_schedule(self, estimated_tokens: int) -> bool:
         """
         Check if we have enough resources to run a subagent.
-        Rough heuristic: 1 token ≈ 4 bytes in KV cache.
+        Uses a realistic KV cache estimate (default: 256 bytes/token for small models).
         """
-        estimated_kv_mb = (estimated_tokens * 4) / (1024 * 1024)
+        estimated_kv_mb = (estimated_tokens * self.kv_bytes_per_token) / (1024 * 1024)
         return (self.current_vram_mb + estimated_kv_mb) < self.max_vram_mb
     
     def record_usage(self, vram_mb: float, tokens: int):

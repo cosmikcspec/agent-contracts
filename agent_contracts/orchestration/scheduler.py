@@ -3,12 +3,9 @@ Multi-agent scheduler for local-first orchestration.
 Multiplexes multiple subagents through a single model instance.
 """
 from typing import Dict, List, Optional, Any
-from dataclasses import dataclass, field
-from pydantic import BaseModel
+from dataclasses import dataclass
 import time
 import json
-
-from agent_contracts.contracts import enforcer
 
 from .state_engine import MechanicsEngine
 from .resource_monitor import ResourceMonitor
@@ -21,11 +18,11 @@ class SubagentSpec:
     """Defines a subagent's role and resource requirements."""
     name: str
     system_prompt: str
-    input_contract: str  # Contract name (for future validation)
-    output_contract: str  # Contract name (for future validation)
+    input_contract: str
+    output_contract: str
     max_tokens: int = 512
-    priority: int = 1  # Higher = scheduled first
-    max_retries: int = 2 
+    priority: int = 1
+    max_retries: int = 2
 
 
 @dataclass
@@ -43,7 +40,7 @@ class MultiAgentScheduler:
     Ensures hardware constraints (e.g., ≤6GB VRAM) are never violated.
     """
     
-    def __init__(self, model_backend, max_vram_mb: int = 6000):
+    def __init__(self, model_backend, max_vram_mb: int = 6000, enforcer=None):
         self.model_backend = model_backend
         self.subagents: Dict[str, SubagentSpec] = {}
         self.resource_monitor = ResourceMonitor(max_vram_mb)
@@ -51,12 +48,12 @@ class MultiAgentScheduler:
         self.trace_logger = TraceLogger()
         self.execution_log: List[Dict] = []
         self.pruner = DeterministicPruner(max_delta_turns=2)
-        self.enforcer = enforcer
-    
+        self.enforcer = enforcer  # Correctly assigns the parameter (defaults to None)
+
     def register_subagent(self, spec: SubagentSpec):
         """Register a subagent role."""
         self.subagents[spec.name] = spec
-    
+
     def execute_subagent(
         self, 
         subagent_name: str, 
@@ -142,8 +139,8 @@ class MultiAgentScheduler:
                 metrics=metrics
             )
             
-            # 6. Validate output (if execution succeeded)
-            if success and self.enforcer:
+            # 6. Validate output (if execution succeeded and enforcer exists)
+            if success and self.enforcer is not None:
                 is_valid, parsed_data, validation_error = self.enforcer.validate_output(
                     trace_id=trace_id,
                     subagent=subagent_name,
@@ -202,36 +199,32 @@ class MultiAgentScheduler:
             success=False,
             error="Unexpected error in retry loop"
         )
-        
+
     def _build_prompt(self, spec: SubagentSpec, input_data: Dict[str, Any]) -> str:
         """
         Build a prompt using the DeterministicPruner with actual schema definitions.
         """
-        # For this MVP, we pass an empty history. In a full loop, you'd append 
-        # the model's previous outputs to a history list and pass it here.
-        recent_history = [] 
-
+        recent_history = []
+        
         # Get the actual schema definition if enforcer is available
         output_contract_def = spec.output_contract
-        if self.enforcer:
+        if self.enforcer is not None:
             output_contract_def = self.enforcer.get_schema_definition(spec.output_contract)
-
+        
         return self.pruner.compile_prompt(
             engine=self.state_engine,
             system_prompt=spec.system_prompt,
             input_data=input_data,
-            output_contract=output_contract_def,  # Pass the actual schema
+            output_contract=output_contract_def,
             recent_history=recent_history
         )
-        
+
     def _build_retry_prompt(self, spec: SubagentSpec, input_data: Dict[str, Any], error_message: str, attempt: int) -> str:
         """
         Build a corrective prompt that includes the specific validation error.
         """
-        # Start with the base prompt
         base_prompt = self._build_prompt(spec, input_data)
         
-        # Append the corrective instruction
         corrective_section = f"""
 
 [CRITICAL CORRECTION REQUIRED]
@@ -243,13 +236,12 @@ You MUST output ONLY valid JSON matching the schema exactly.
 Do not include any markdown formatting, explanations, or conversational text.
 Output ONLY the JSON object.
 """
-        
         return base_prompt + corrective_section
-    
+
     def set_state(self, name: str, value: Any, **kwargs):
         """Convenience method to set state in the engine."""
         self.state_engine.set_channel(name, value, **kwargs)
-    
+
     def get_state(self, name: str) -> Optional[Any]:
         """Convenience method to get state from the engine."""
         channel = self.state_engine.get_channel(name)
