@@ -74,3 +74,23 @@ class TraceLogger:
         """Write a single JSON line to the log file."""
         with open(self.log_file, "a") as f:
             f.write(json.dumps(entry) + "\n")
+            
+    def log_retry(
+        self,
+        trace_id: str,
+        subagent: str,
+        step: int,
+        attempt: int,
+        error: str
+    ):
+        """Log a retry attempt due to contract violation."""
+        entry = {
+            "timestamp": datetime.now().isoformat(),
+            "event_type": "retry",
+            "trace_id": trace_id,
+            "subagent": subagent,
+            "step": step,
+            "attempt": attempt,
+            "error": error
+        }
+        self._write_entry(entry)

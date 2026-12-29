@@ -5,10 +5,10 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "agent-contracts"
 version = "0.1.0"
-description = "Local-first, resource-constrained multi-agent orchestration with smart contracts and blame attribution"
+description = "Local-first, resource-constrained multi-agent orchestration with smart contracts and deterministic failure localization"
 readme = "README.md"
 requires-python = ">=3.9"
-license = "MITNC"
+license = {file = "LICENSE"}
 dependencies = [
     "pydantic>=2.0.0",
     "requests>=2.31.0",
@@ -19,3 +19,9 @@ dev = [
     "pytest>=7.0.0",
     "pytest-asyncio>=0.21.0",
 ]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+python_files = ["test_*.py"]
+python_classes = ["Test*"]
+python_functions = ["test_*"]
