@@ -110,4 +110,4 @@ MITNC (MIT No Claude). See the `LICENSE` file for details. This project is freel
 
 ## Contributing
 
-Contributions welcome! Please open an issue or PR on GitHub. We prioritize technical accuracy and reproducible debugging over marketing hype.
+Contributions welcome! Please open an issue or PR on GitHub. We prioritize technical accuracy and reproducible debugging.
