@@ -27,6 +27,39 @@ class ContractEnforcer:
         """Register a Pydantic model as a valid contract."""
         self._registry[name] = schema
     
+    def get_schema_definition(self, contract_name: str) -> str:
+        """
+        Returns a human-readable JSON schema definition for the contract.
+        This is what gets injected into the prompt so the LLM knows exactly what to output.
+        """
+        if contract_name not in self._registry:
+            return f"Unknown contract: {contract_name}"
+        
+        schema = self._registry[contract_name]
+        
+        # Generate JSON schema from Pydantic model
+        json_schema = schema.model_json_schema()
+        
+        # Extract just the properties and required fields
+        properties = json_schema.get("properties", {})
+        required = json_schema.get("required", [])
+        
+        # Build a clean schema definition
+        schema_def = "{\n"
+        for field_name, field_info in properties.items():
+            field_type = field_info.get("type", "any")
+            description = field_info.get("description", "")
+            is_required = "REQUIRED" if field_name in required else "optional"
+            
+            schema_def += f'  "{field_name}": <{field_type}> ({is_required})'
+            if description:
+                schema_def += f' // {description}'
+            schema_def += ",\n"
+        
+        schema_def += "}"
+        
+        return schema_def
+
     def validate_output(
         self, 
         trace_id: str,

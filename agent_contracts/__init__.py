@@ -9,6 +9,10 @@ from .contracts.schemas import ResearchOutput, VerifierOutput
 from .observability.trace_logger import TraceLogger
 from .observability.attribution import AttributionEngine, FailureReport
 from .backends.dummy_backend import DummyBackend
+from .backends.ollama_backend import OllamaBackend
+from .harness.pruner import DeterministicPruner
+
+
 
 __version__ = "0.1.0"
 
@@ -25,4 +29,6 @@ __all__ = [
     "AttributionEngine",
     "FailureReport",
     "DummyBackend",
+    "OllamaBackend",
+    "DeterministicPruner",
 ]

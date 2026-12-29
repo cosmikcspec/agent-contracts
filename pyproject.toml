@@ -8,9 +8,10 @@ version = "0.1.0"
 description = "Local-first, resource-constrained multi-agent orchestration with smart contracts and blame attribution"
 readme = "README.md"
 requires-python = ">=3.9"
-license = "MIT"
+license = "MITNC"
 dependencies = [
     "pydantic>=2.0.0",
+    "requests>=2.31.0",
 ]
 
 [project.optional-dependencies]

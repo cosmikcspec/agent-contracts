@@ -8,9 +8,12 @@ from pydantic import BaseModel
 import time
 import json
 
+from agent_contracts.contracts import enforcer
+
 from .state_engine import MechanicsEngine
 from .resource_monitor import ResourceMonitor
 from ..observability.trace_logger import TraceLogger
+from ..harness.pruner import DeterministicPruner
 
 
 @dataclass
@@ -46,6 +49,8 @@ class MultiAgentScheduler:
         self.state_engine = MechanicsEngine()
         self.trace_logger = TraceLogger()
         self.execution_log: List[Dict] = []
+        self.pruner = DeterministicPruner(max_delta_turns=2)
+        self.enforcer = enforcer
     
     def register_subagent(self, spec: SubagentSpec):
         """Register a subagent role."""
@@ -141,15 +146,24 @@ class MultiAgentScheduler:
     
     def _build_prompt(self, spec: SubagentSpec, input_data: Dict[str, Any]) -> str:
         """
-        Build a prompt that maximizes KV-cache sharing.
-        The system prompt and shared state are placed first for consistency.
+        Build a prompt using the DeterministicPruner with actual schema definitions.
         """
-        prompt = f"[SYSTEM]\n{spec.system_prompt}\n\n"
-        prompt += self.state_engine.serialize_anchor()
-        prompt += "\n"
-        prompt += f"[INPUT]\n{json.dumps(input_data, indent=2)}\n\n"
-        prompt += f"[OUTPUT CONTRACT]\nYou must output valid JSON matching: {spec.output_contract}\n"
-        return prompt
+        # For this MVP, we pass an empty history. In a full loop, you'd append 
+        # the model's previous outputs to a history list and pass it here.
+        recent_history = [] 
+
+        # Get the actual schema definition if enforcer is available
+        output_contract_def = spec.output_contract
+        if self.enforcer:
+            output_contract_def = self.enforcer.get_schema_definition(spec.output_contract)
+
+        return self.pruner.compile_prompt(
+            engine=self.state_engine,
+            system_prompt=spec.system_prompt,
+            input_data=input_data,
+            output_contract=output_contract_def,  # Pass the actual schema
+            recent_history=recent_history
+        )
     
     def set_state(self, name: str, value: Any, **kwargs):
         """Convenience method to set state in the engine."""
