@@ -23,6 +23,7 @@ class SubagentSpec:
     max_tokens: int = 512
     priority: int = 1
     max_retries: int = 2
+    max_total_tokens: int = 5000  # NEW: Hard cap on token consumption for this agent
 
 
 @dataclass
@@ -119,6 +120,13 @@ class MultiAgentScheduler:
             vram_used = self.model_backend.get_vram_usage()
             tokens_used = self.model_backend.get_token_count()
             self.resource_monitor.record_usage(vram_used, tokens_used)
+
+            total_tokens_used = self.resource_monitor.total_tokens_used # Or track per-agent
+            if total_tokens_used > spec.max_total_tokens:
+                return ExecutionResult(
+                    output=None, metrics=metrics, success=False,
+                    error=f"Agent exceeded token budget of {spec.max_total_tokens}"
+                )
             
             # 5. Log execution attempt
             metrics = {

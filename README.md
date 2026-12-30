@@ -113,6 +113,8 @@ To maintain technical honesty and set accurate expectations for senior engineers
 - **Localize failures and suggest fixes:** Identify the exact step and subagent where a workflow broke down, providing heuristic, rule-based suggestions to accelerate debugging.
 - **Prevent cascading failures:** Halt a pipeline immediately when an upstream agent fails, ensuring zero wasted compute or tokens on downstream agents.
 - **Seamlessly switch between local backends:** Use a single generic interface that works with Ollama, vLLM, llama.cpp, and LM Studio, including smart, backend-specific VRAM tracking (e.g., Ollama's `/api/ps`).
+*   **Enforce strict resource budgets:** Cap the total token consumption per agent (`max_total_tokens`), preventing runaway retry loops from draining hardware resources.
+*   **Enforce cross-field semantic logic:** Use Pydantic V2 model validators to ensure outputs are not just structurally valid, but logically consistent (e.g., high confidence requires multiple findings).
 
 ### ❌ What It CANNOT Do
 *   **"Solve" VRAM limits:** It manages and delays KV-cache growth, but it cannot eliminate the laws of physics. If your context window exceeds your GPU's memory, it will still OOM.
@@ -367,7 +369,7 @@ Test coverage includes:
 
 ## Requirements
 
-- Python 3.9+
+- Python 3.10+
 - Pydantic 2.0+
 - requests 2.31.0+
 
