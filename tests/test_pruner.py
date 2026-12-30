@@ -20,8 +20,9 @@ class TestPromptCompilation:
             output_contract="TestContract"
         )
         
-        assert "[SYSTEM]" in prompt
-        assert "SYSTEM ANCHOR" in prompt
+        
+        assert "[SYSTEM ANCHOR - SINGLE SOURCE OF TRUTH]" in prompt
+        assert prompt.index("[SYSTEM ANCHOR") < prompt.index("[AGENT ROLE]")
 
     def test_prompt_contains_input_data(self, state_engine, pruner):
         """The input data should be serialized into the prompt."""
