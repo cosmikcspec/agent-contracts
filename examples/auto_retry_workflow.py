@@ -8,7 +8,7 @@ from agent_contracts import (
     SubagentSpec,
     ContractEnforcer,
     AttributionEngine,
-    OllamaBackend
+    OpenAICompatibleBackend,
 )
 
 
@@ -45,7 +45,7 @@ def main():
         os.remove("traces.jsonl")
     
     print("🔄 Connecting to Ollama...")
-    real_backend = OllamaBackend(model_name="qwen2.5:3b")
+    real_backend = OpenAICompatibleBackend(model_name="qwen2.5:3b")
     
     # Wrap with mock backend that fails on first attempt
     backend = MockBackendWithBadFirstOutput(real_backend)
