@@ -12,7 +12,7 @@ from agent_contracts import (
     SubagentSpec,
     ContractEnforcer,
     AttributionEngine,
-    OllamaBackend,
+    OpenAICompatibleBackend,
 )
 
 
@@ -66,8 +66,11 @@ def demo_successful_workflow():
     
     print_section("🚀 MULTI-AGENT WORKFLOW: SUCCESSFUL RUN")
     
-    # 1. Initialize components
-    backend = OllamaBackend(model_name="qwen2.5:3b")
+    # 1. Initialize components (Works with Ollama, vLLM, llama.cpp, LM Studio, etc.)
+    backend = OpenAICompatibleBackend(
+        model_name="qwen2.5:3b",
+        base_url="http://localhost:11434/v1"  # Change this to http://localhost:8000/v1 for vLLM, etc.
+    )
     scheduler = MultiAgentScheduler(model_backend=backend, max_vram_mb=6000)
     enforcer = ContractEnforcer(trace_logger=scheduler.trace_logger)
     scheduler.enforcer = enforcer

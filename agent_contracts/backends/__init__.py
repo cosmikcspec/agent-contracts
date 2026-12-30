@@ -1,4 +1,4 @@
 from .dummy_backend import DummyBackend
-from .ollama_backend import OllamaBackend
+from .openai_compatible import OpenAICompatibleBackend
 
-__all__ = ["DummyBackend", "OllamaBackend"]
+__all__ = ["DummyBackend", "OpenAICompatibleBackend"]

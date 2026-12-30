@@ -48,7 +48,7 @@ class MultiAgentScheduler:
         self.trace_logger = TraceLogger()
         self.execution_log: List[Dict] = []
         self.pruner = DeterministicPruner(max_delta_turns=2)
-        self.enforcer = enforcer  # Correctly assigns the parameter (defaults to None)
+        self.enforcer = enforcer  # Correctly uses the parameter
 
     def register_subagent(self, spec: SubagentSpec):
         """Register a subagent role."""
@@ -60,9 +60,7 @@ class MultiAgentScheduler:
         input_data: Dict[str, Any],
         trace_id: str = "default"
     ) -> ExecutionResult:
-        """
-        Execute a subagent with automatic retry on contract violation.
-        """
+        """Execute a subagent with automatic retry on contract violation."""
         if subagent_name not in self.subagents:
             return ExecutionResult(
                 output=None,
@@ -95,7 +93,7 @@ class MultiAgentScheduler:
                     error=error_msg
                 )
             
-            # 2. Build prompt (corrective prompt on retry)
+            # 2. Build prompt
             if attempt == 0:
                 prompt = self._build_prompt(spec, input_data)
             else:
@@ -139,7 +137,7 @@ class MultiAgentScheduler:
                 metrics=metrics
             )
             
-            # 6. Validate output (if execution succeeded and enforcer exists)
+            # 6. Validate output
             if success and self.enforcer is not None:
                 is_valid, parsed_data, validation_error = self.enforcer.validate_output(
                     trace_id=trace_id,
@@ -150,7 +148,6 @@ class MultiAgentScheduler:
                 )
                 
                 if is_valid:
-                    # Success! Return the validated output
                     self.state_engine.increment_step()
                     return ExecutionResult(
                         output=raw_output,
@@ -159,12 +156,10 @@ class MultiAgentScheduler:
                         error=None
                     )
                 else:
-                    # Validation failed
                     last_error = validation_error
                     attempt += 1
                     
                     if attempt > spec.max_retries:
-                        # Max retries exceeded
                         self.state_engine.increment_step()
                         return ExecutionResult(
                             output=raw_output,
@@ -173,7 +168,6 @@ class MultiAgentScheduler:
                             error=f"Contract validation failed after {spec.max_retries} retries: {validation_error}"
                         )
                     else:
-                        # Log retry attempt
                         self.trace_logger.log_retry(
                             trace_id=trace_id,
                             subagent=subagent_name,
@@ -183,7 +177,6 @@ class MultiAgentScheduler:
                         )
                         print(f"⚠️ Attempt {attempt} failed validation. Retrying... (Error: {validation_error})")
             else:
-                # No enforcer or execution failed
                 self.state_engine.increment_step()
                 return ExecutionResult(
                     output=raw_output,
@@ -192,7 +185,6 @@ class MultiAgentScheduler:
                     error=error
                 )
         
-        # Should never reach here, but just in case
         return ExecutionResult(
             output=None,
             metrics={},
@@ -201,12 +193,9 @@ class MultiAgentScheduler:
         )
 
     def _build_prompt(self, spec: SubagentSpec, input_data: Dict[str, Any]) -> str:
-        """
-        Build a prompt using the DeterministicPruner with actual schema definitions.
-        """
+        """Build a prompt using the DeterministicPruner with actual schema definitions."""
         recent_history = []
         
-        # Get the actual schema definition if enforcer is available
         output_contract_def = spec.output_contract
         if self.enforcer is not None:
             output_contract_def = self.enforcer.get_schema_definition(spec.output_contract)
@@ -220,9 +209,7 @@ class MultiAgentScheduler:
         )
 
     def _build_retry_prompt(self, spec: SubagentSpec, input_data: Dict[str, Any], error_message: str, attempt: int) -> str:
-        """
-        Build a corrective prompt that includes the specific validation error.
-        """
+        """Build a corrective prompt that includes the specific validation error."""
         base_prompt = self._build_prompt(spec, input_data)
         
         corrective_section = f"""
