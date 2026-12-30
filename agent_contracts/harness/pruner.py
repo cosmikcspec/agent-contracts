@@ -49,8 +49,10 @@ class DeterministicPruner:
             for turn in delta_turns:
                 role = turn.get("role", "unknown").upper()
                 content = turn.get("content", "")
+                is_protected = turn.get("protected", False)
                 
-                if len(content) > 500:
+                # Aggressive pruning rule: Truncate massive stdout blocks UNLESS protected
+                if not is_protected and len(content) > 500:
                     content = content[:200] + "\n... [TRUNCATED: 500+ chars pruned by harness] ...\n" + content[-200:]
                 
                 prompt += f"{role}: {content}\n"

@@ -14,6 +14,7 @@ class StateChannel(BaseModel):
     value: Any
     ttl_steps: Optional[int] = None  # Auto-invalidate after N steps
     drift_detection: bool = False  # If True, inject into prompt if not mentioned recently
+    protected: bool = False
     created_step: int = Field(default=1)
     last_updated: str = Field(default_factory=lambda: datetime.now().isoformat())
 
@@ -39,13 +40,15 @@ class MechanicsEngine:
         name: str, 
         value: Any, 
         ttl_steps: Optional[int] = None,
-        drift_detection: bool = False
+        drift_detection: bool = False,
+        protected: bool = False
     ):
         """Add or update a channel."""
         if name in self.channels:
             # Update existing channel
             self.channels[name].value = value
             self.channels[name].last_updated = datetime.now().isoformat()
+            self.channels[name].protected = protected
         else:
             # Create new channel
             self.channels[name] = StateChannel(
@@ -53,6 +56,7 @@ class MechanicsEngine:
                 value=value,
                 ttl_steps=ttl_steps,
                 drift_detection=drift_detection,
+                protected=protected,
                 created_step=self.current_step
             )
     
