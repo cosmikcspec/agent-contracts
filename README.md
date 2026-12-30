@@ -5,19 +5,31 @@
 Agent Contracts is a lightweight Python library that solves three critical problems in multi-agent AI systems:
 
 1. **Smart Contracts (Pillar A)**: Deterministic Pydantic V2 validation that instantly rejects non-compliant agent outputs, preventing wasted compute, token generation, and downstream context window bloat.
-2. **Local-First Orchestration (Pillar B)**: Optimized for constrained hardware (≤6GB VRAM) by multiplexing subagents through a single model instance, paired with aggressive, deterministic context pruning to actively manage KV-cache growth.
+
+2. **Local-First Orchestration (Pillar B)**: Optimized for constrained hardware (≤6GB VRAM) by multiplexing subagents through a single model instance, paired with aggressive, deterministic context pruning to actively manage KV-cache growth. 
+
 3. **Blame Attribution (Pillar C)**: Structured JSONL tracing and deterministic failure localization. Pinpoints the exact step and contract violation, providing heuristic debugging suggestions to accelerate developer troubleshooting.
+
+**It is possible to run the tool on even smaller GPU's like Nvidia GeForce GTX 1650 (4GB VRAM)**
 
 ## Features
 
 - **Zero Cloud Dependency**: Runs entirely locally. No SaaS, no dashboards, no accounts.
+
 - **Resource-Constrained**: Designed for consumer GPUs. Multiplexes agents through a single model to avoid loading multiple weight sets.
+
 - **KV-Cache Optimization**: Prompts are structured to maximize prefix sharing across agents (42%+ common prefix in multi-agent workflows), allowing inference engines to cache and reuse KV-cache blocks.
+
 - **Deterministic Validation**: Pydantic V2 schemas ensure agents output exactly what you expect, halting invalid pipelines instantly.
+
 - **Auto-Retry Self-Correction**: When a contract fails, the harness automatically constructs a corrective prompt and retries (configurable `max_retries`), coaching the LLM to fix violations.
+
 - **Structured Tracing**: JSONL logs capture every execution, validation, and retry event for reproducible debugging.
+
 - **Heuristic Debugging**: Attribution engine analyzes traces and generates actionable, rule-based failure reports.
+
 - **Model-Agnostic**: Works with Ollama, vLLM, llama.cpp, or any OpenAI-compatible API.
+
 - **Cascading Failure Prevention**: When an upstream agent fails its contract, downstream agents are never called, preventing wasted VRAM and tokens.
 
 ---
@@ -27,7 +39,9 @@ Agent Contracts is a lightweight Python library that solves three critical probl
 Most multi-agent frameworks assume infinite cloud compute and treat agent failures as black boxes. Agent Contracts was built to solve the three biggest bottlenecks in modern agent systems:
 
 *   **Governance & Determinism**: Non-deterministic behavior blocks adoption. We provide deterministic guardrails to prevent the cascading failures that enterprises fear.
+
 *   **Failure Attribution**: When agents fail, pinpointing the exact step is essential for debugging and compliance. We provide immutable, step-by-step audit trails to establish liability and trust.
+
 *   **Resource Optimization**: KV-cache management is critical from edge devices to enterprise clusters. We prove that aggressive context pruning can sustain multi-agent workflows on heavily constrained hardware.
 
 ## Who Is This For?
@@ -50,17 +64,21 @@ Building multi-agent systems is expensive and frustrating. Agent Contracts was d
 ## Cost Efficiency
 
 - **Reduced API Costs**: When an upstream agent hallucinates or outputs malformed data, traditional frameworks pass that garbage downstream, wasting tokens on agents that can't possibly succeed. Agent Contracts catches violations instantly and halts the pipeline. In our testing with a 3B model, this prevented an average of 40-60% of wasted token generation in failed workflows.
+
 - **Lower Hardware Requirements**: By multiplexing multiple subagents through a single model instance and aggressively pruning context, you can run complex multi-agent workflows on a single consumer GPU (6GB VRAM) instead of needing multiple GPUs or cloud instances. For indie developers, this means the difference between a $0/month local setup and a $200+/month cloud bill.
 
 ## Time Efficiency
 
 - **Faster Debugging**: Without structured traces, debugging a failed multi-agent workflow means reading through hundreds of lines of raw LLM output, trying to figure out where things went wrong. The attribution engine pinpoints the exact step and contract violation in seconds, with heuristic suggestions for the fix. What used to take hours of manual investigation now takes minutes.
+
 - **Less Trial-and-Error**: The auto-retry loop with corrective prompts means small models don't need perfect prompts on the first try. When a 3B model inevitably outputs invalid JSON, the harness coaches it into compliance automatically. This reduces the prompt engineering cycle from "write, test, fail, rewrite" to "write, let the harness handle the rest."
 
 ## Developer Experience
 
 - **Predictable Behavior**: Non-deterministic agent behavior is the #1 complaint in multi-agent development. By enforcing strict Pydantic schemas and providing deterministic traces, Agent Contracts makes agent workflows reproducible and debuggable. You know exactly what each agent will output, or you know exactly why it failed.
+
 - **No Vendor Lock-in**: The generic `OpenAICompatibleBackend` works with Ollama, vLLM, llama.cpp, LM Studio, and any other OpenAI-compatible API. Switch models, switch backends, switch from local to cloud—your workflow code doesn't change.
+
 - **Self-Contained**: Zero cloud dependencies means your data never leaves your machine. For privacy-focused developers, regulated industries, or anyone who just wants to avoid API rate limits and outages, this is a significant advantage.
 
 ---
@@ -69,10 +87,12 @@ Building multi-agent systems is expensive and frustrating. Agent Contracts was d
 
 ### Small Models (1B – 8B, e.g., Qwen 2.5 3B, Llama 3.2 3B)
 *   **The Challenge:** Small models struggle with strict JSON adherence, hallucinate frequently, and have limited context windows.
+
 *   **How Agent Contracts Helps:** The `ContractEnforcer` + `Auto-Retry` loop is critical here. When a 3B model inevitably outputs malformed JSON or misses a required field, the harness instantly catches it and feeds the specific Pydantic error back to the model, coaching it into compliance without human intervention. The `DeterministicPruner` aggressively truncates history to prevent the small context window from overflowing.
 
 ### Large Models (30B – 70B+, e.g., Qwen 2.5 32B/72B, Llama 3.1 70B)
 *   **The Challenge:** Large models are VRAM hogs, slow to infer, and computationally expensive.
+
 *   **How Agent Contracts Helps:** While you may not be able to multiplex a 70B model across multiple agents on a single GPU, the harness still prevents the model from going on 1,000-word hallucination tangents. By enforcing strict output contracts, it forces the large model to be concise and structured, preventing massive KV-cache bloat and reducing inference latency and cost.
 
 ---
