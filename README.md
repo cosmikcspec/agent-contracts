@@ -20,18 +20,60 @@ Agent Contracts is a lightweight Python library that solves three critical probl
 - **Model-Agnostic**: Works with Ollama, vLLM, llama.cpp, or any OpenAI-compatible API.
 - **Cascading Failure Prevention**: When an upstream agent fails its contract, downstream agents are never called, preventing wasted VRAM and tokens.
 
-## Installation
+---
 
-```bash
-pip install agent-contracts
-```
+## Why Agent Contracts?
 
-For development:
-```bash
-git clone https://github.com/yourusername/agent-contracts.git
-cd agent-contracts
-pip install -e ".[dev]"
-```
+Most multi-agent frameworks assume infinite cloud compute and treat agent failures as black boxes. Agent Contracts was built to solve the three biggest bottlenecks in modern agent systems:
+
+*   **Governance & Determinism**: Non-deterministic behavior blocks adoption. We provide deterministic guardrails to prevent the cascading failures that enterprises fear.
+*   **Failure Attribution**: When agents fail, pinpointing the exact step is essential for debugging and compliance. We provide immutable, step-by-step audit trails to establish liability and trust.
+*   **Resource Optimization**: KV-cache management is critical from edge devices to enterprise clusters. We prove that aggressive context pruning can sustain multi-agent workflows on heavily constrained hardware.
+
+## Who Is This For?
+
+### Indie Devs & Local Runners
+You don't have infinite cloud budgets. This gives you a rigorous, resource-aware way to build complex local workflows on consumer GPUs without hitting Out-Of-Memory (OOM) errors or debugging black boxes. It is a perfect, self-contained tool for privacy-focused developers and hobbyists.
+
+### AI Researchers
+You need reproducible traces, not magic. Our structured JSONL logging and attribution engine give you the exact data needed to study multi-agent failure modes, making it easy to publish your findings.
+
+### Enterprise & Edge Deployments
+While your core high-throughput workloads might not run on a 6GB GPU, this architecture is your blueprint. The concepts bundled here—deterministic Pydantic contracts, JSONL blame attribution, and KV-cache awareness are exactly what governed agent systems require. For on-premise edge deployments in regulated industries (like healthcare or finance), it guarantees zero data leaves the premises while enforcing strict compliance on modest hardware.
+
+---
+
+## Model Size Use Cases
+
+### Small Models (1B – 8B, e.g., Qwen 2.5 3B, Llama 3.2 3B)
+*   **The Challenge:** Small models struggle with strict JSON adherence, hallucinate frequently, and have limited context windows.
+*   **How Agent Contracts Helps:** The `ContractEnforcer` + `Auto-Retry` loop is critical here. When a 3B model inevitably outputs malformed JSON or misses a required field, the harness instantly catches it and feeds the specific Pydantic error back to the model, coaching it into compliance without human intervention. The `DeterministicPruner` aggressively truncates history to prevent the small context window from overflowing.
+
+### Large Models (30B – 70B+, e.g., Qwen 2.5 32B/72B, Llama 3.1 70B)
+*   **The Challenge:** Large models are VRAM hogs, slow to infer, and computationally expensive.
+*   **How Agent Contracts Helps:** While you may not be able to multiplex a 70B model across multiple agents on a single GPU, the harness still prevents the model from going on 1,000-word hallucination tangents. By enforcing strict output contracts, it forces the large model to be concise and structured, preventing massive KV-cache bloat and reducing inference latency and cost.
+
+---
+
+## What It Can and Cannot Do
+
+To maintain technical honesty and set accurate expectations for senior engineers:
+
+### ✅ What It CAN Do
+*   **Enforce strict boundaries:** Instantly reject outputs that do not match Pydantic V2 schemas.
+*   **Manage hardware constraints:** Track VRAM and tokens in real-time, blocking execution if limits are exceeded.
+*   **Optimize KV-cache:** Structure prompts to maximize native prefix sharing in inference engines like `llama.cpp` and `vLLM`.
+*   **Provide deterministic traces:** Log every execution, validation, and retry event in parseable JSONL format.
+*   **Localize failures:** Identify the exact step and subagent where a workflow broke down, providing heuristic suggestions for the fix.
+*   **Prevent cascading failures:** Halt a pipeline immediately when an upstream agent fails, preventing wasted compute on downstream agents.
+
+### ❌ What It CANNOT Do
+*   **"Solve" VRAM limits:** It manages and delays KV-cache growth, but it cannot eliminate the laws of physics. If your context window exceeds your GPU's memory, it will still OOM.
+*   **Autonomously fix broken prompts:** It provides heuristic debugging suggestions based on rule-based analysis, but it does not use an LLM to magically rewrite your system prompts. The human developer must make the actual architectural fixes.
+*   **Make small models smarter:** It can force a 3B model to output valid JSON, but it cannot improve the underlying reasoning capabilities or factual accuracy of the base model.
+*   **Replace orchestration frameworks:** It is a *validation and execution harness*, not a full orchestration framework like LangGraph or CrewAI. It is designed to integrate with them, not compete with them.
+
+---
 
 ## Quick Start
 
@@ -43,11 +85,14 @@ from agent_contracts import (
     SubagentSpec,
     ContractEnforcer,
     AttributionEngine,
-    OllamaBackend
+    OpenAICompatibleBackend
 )
 
 # 1. Initialize a local backend (model-agnostic)
-backend = OllamaBackend(model_name="qwen2.5:3b")
+backend = OpenAICompatibleBackend(
+    model_name="qwen2.5:3b",
+    base_url="http://localhost:11434/v1"
+)
 
 # 2. Initialize scheduler with a strict 6000 MB (6GB) VRAM limit
 scheduler = MultiAgentScheduler(model_backend=backend, max_vram_mb=6000)
@@ -91,12 +136,12 @@ from agent_contracts import (
     MultiAgentScheduler,
     SubagentSpec,
     ContractEnforcer,
-    OllamaBackend
+    OpenAICompatibleBackend
 )
 import json
 
 # Initialize components
-backend = OllamaBackend(model_name="qwen2.5:3b")
+backend = OpenAICompatibleBackend(model_name="qwen2.5:3b", base_url="http://localhost:11434/v1")
 scheduler = MultiAgentScheduler(model_backend=backend, max_vram_mb=6000)
 enforcer = ContractEnforcer(trace_logger=scheduler.trace_logger)
 scheduler.enforcer = enforcer
@@ -292,12 +337,3 @@ Before submitting a PR:
 2. Add tests for new features
 3. Update documentation if needed
 4. Follow the existing code style
-
-## Technical Honesty
-
-This library makes no magical claims:
-- Early contract rejection saves **compute time and token generation**, not VRAM directly. It only prevents VRAM bloat if downstream agents would have appended massive amounts of garbage text to the context window.
-- Multiplexing agents through a single model **delays hitting the VRAM limit** compared to loading multiple models, but doesn't eliminate it. The KV cache still accumulates with every turn.
-- The attribution engine provides **heuristic debugging suggestions**, not autonomous self-healing. It pinpoints where and why a failure occurred, but the human developer must make the actual fix.
-
-We believe in setting accurate expectations for senior engineers evaluating this tool.
