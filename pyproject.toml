@@ -1,34 +1,21 @@
-[build-system]
-requires = ["setuptools>=61.0"]
-build-backend = "setuptools.build_meta"
-
 [project]
 name = "agent-contracts"
 version = "0.1.0"
 description = "Local-first, resource-constrained multi-agent orchestration with smart contracts and deterministic failure localization"
 readme = "README.md"
 requires-python = ">=3.9"
-license = {file = "LICENSE"}
+# CHANGE THIS: Use license-files instead of license table
+license-files = ["LICENSE"] 
 authors = [
     {name = "Agent Contracts Contributors"}
 ]
 keywords = [
-    "llm",
-    "multi-agent",
-    "ai-agents",
-    "local-llm",
-    "ollama",
-    "vllm",
-    "llama-cpp",
-    "pydantic",
-    "contract-validation",
-    "observability",
-    "kv-cache",
+    "llm", "multi-agent", "ai-agents", "local-llm", "ollama", "vllm", 
+    "llama-cpp", "pydantic", "contract-validation", "observability", "kv-cache",
 ]
 classifiers = [
     "Development Status :: 4 - Beta",
     "Intended Audience :: Developers",
-    "License :: Other/Proprietary License",
     "Operating System :: OS Independent",
     "Programming Language :: Python :: 3",
     "Programming Language :: Python :: 3.9",
@@ -39,6 +26,7 @@ classifiers = [
     "Topic :: Scientific/Engineering :: Artificial Intelligence",
     "Topic :: Software Development :: Libraries :: Python Modules",
     "Typing :: Typed",
+    # DELETED: "License :: Other/Proprietary License" (This is deprecated when using license-files)
 ]
 dependencies = [
     "pydantic>=2.0.0",
@@ -52,10 +40,9 @@ dev = [
 ]
 
 [project.urls]
-Homepage = "https://github.com/redacted/agent-contracts"
-Repository = "https://github.com/redacted/agent-contracts"
-Issues = "https://github.com/redacted/agent-contracts/issues"
-Changelog = "https://github.com/redacted/agent-contracts/blob/main/CHANGELOG.md"
+Homepage = "https://github.com/cosmikcspec/agent-contracts"
+Repository = "https://github.com/cosmikcspec/agent-contracts"
+Issues = "https://github.com/cosmikcspec/agent-contracts/issues"
 
 [tool.setuptools.packages.find]
 include = ["agent_contracts*"]
