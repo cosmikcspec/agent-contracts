@@ -3,7 +3,7 @@ name = "agent-contracts"
 version = "0.1.0"
 description = "Local-first, resource-constrained multi-agent orchestration with smart contracts and deterministic failure localization"
 readme = "README.md"
-requires-python = ">=3.9"
+requires-python = ">=3.10"
 # CHANGE THIS: Use license-files instead of license table
 license-files = ["LICENSE"] 
 authors = [
@@ -18,7 +18,7 @@ classifiers = [
     "Intended Audience :: Developers",
     "Operating System :: OS Independent",
     "Programming Language :: Python :: 3",
-    "Programming Language :: Python :: 3.9",
+    # "Programming Language :: Python :: 3.9",
     "Programming Language :: Python :: 3.10",
     "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
