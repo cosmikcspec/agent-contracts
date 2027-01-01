@@ -18,7 +18,7 @@ Agent Contracts is a lightweight Python library that solves three critical probl
 
 - **Resource-Constrained**: Designed for consumer GPUs. Multiplexes agents through a single model to avoid loading multiple weight sets.
 
-- **KV-Cache Optimization**: Prompts are structured to maximize prefix sharing across agents (benchmarked at 62%+ for divergent roles and up to 90%+ for heavy shared contexts), allowing inference engines to cache and reuse KV-cache blocks.
+- **KV-Cache Optimization**: Prompts are structured to maximize prefix sharing across agents (benchmarked at 62%+ for divergent roles and up to 96.6% for heavy shared contexts in live Ollama workflows), allowing inference engines to cache and reuse KV-cache blocks.
 
 - **Deterministic Validation**: Pydantic V2 schemas ensure agents output exactly what you expect, halting invalid pipelines instantly.
 
