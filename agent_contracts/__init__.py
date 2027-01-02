@@ -8,6 +8,7 @@ from .observability.attribution import AttributionEngine, FailureReport
 from .backends.dummy_backend import DummyBackend
 from .backends.openai_compatible import OpenAICompatibleBackend
 from .harness.pruner import DeterministicPruner
+from .safety.rule_engine import evaluate_action, ProposedAction, ActionVerdict
 
 __version__ = "0.1.0"
 
